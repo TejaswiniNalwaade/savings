@@ -1,0 +1,16 @@
+{
+  "name": "\u20b98,000 Savings Challenge",
+  "short_name": "\u20b98K Savings",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5faf6",
+  "theme_color": "#123b32",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123b32">
+<meta name="description" content="Your six-month ₹8,000 savings challenge tracker.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>₹8K Savings Challenge</title>
+<style>
+:root{color-scheme:light;--green:#164e41;--mint:#dff4e9;--ink:#18352d;--muted:#6b7d75;--paper:#f5faf6;--line:#dce9e0}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:560px;margin:auto;padding:18px 15px 40px}
+header{background:linear-gradient(135deg,#123b32,#28765a);color:white;border-radius:25px;padding:23px 20px;margin:5px 0 16px;box-shadow:0 10px 28px #174b3622}
+.eyebrow{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;opacity:.8;font-weight:700}
+h1{font-size:27px;margin:7px 0 3px;line-height:1.15}.sub{font-size:13px;opacity:.83}
+.amount{font-size:42px;font-weight:800;letter-spacing:-1.5px;margin:18px 0 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px}
+.stat,.section{background:white;border:1px solid var(--line);border-radius:17px;padding:14px}
+.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:20px;display:block;margin-top:3px}
+.progress-wrap{background:#e6eee8;border-radius:99px;height:11px;overflow:hidden;margin:12px 0 7px}.progress{height:100%;background:#79d6a1;width:0;border-radius:99px;transition:width .2s}
+.progress-line{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:9px;margin:14px 0 18px}
+button{font:inherit;border:0;cursor:pointer;border-radius:13px;padding:12px 14px;font-weight:700}
+.primary{background:var(--green);color:white;flex:1}.secondary{background:#e4f1e8;color:var(--green)}
+.section{padding:15px;margin:12px 0}.section h2{font-size:17px;margin:0 0 4px}.hint{font-size:12px;color:var(--muted);margin:0 0 12px}
+.month{margin-top:17px}.month-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.month-head strong{font-size:15px}.month-head span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.cell{background:#fff;border:1px solid var(--line);color:var(--ink);padding:11px 2px;min-height:48px;border-radius:12px;font-size:14px}
+.cell.done{background:var(--mint);border-color:#65bd8b;color:#17633e;text-decoration:line-through}
+.cell:focus-visible,button:focus-visible{outline:3px solid #e5a93d;outline-offset:2px}
+.footer{text-align:center;color:var(--muted);font-size:11px;margin:20px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#18352d;color:#fff;padding:10px 16px;border-radius:30px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+@media(min-width:500px){main{padding-top:25px}.grid{gap:10px}.cell{padding:13px 4px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="eyebrow">Your 6-month money goal</div>
+ <h1>₹8,000 Savings Challenge</h1>
+ <div class="sub">Pick any amount. Save it. Tap it to tick it off.</div>
+ <div class="amount" id="savedHero">₹0</div>
+ <div class="sub">saved so far</div>
+ <div class="progress-wrap"><div class="progress" id="bar"></div></div>
+ <div class="progress-line"><span id="percent">0% complete</span><span>Goal: ₹8,000</span></div>
+</header>
+<div class="stats">
+ <div class="stat"><span>Still to save</span><strong id="remaining">₹8,000</strong></div>
+ <div class="stat"><span>Amounts completed</span><strong id="count">0 / 180</strong></div>
+</div>
+<div class="actions">
+ <button class="primary" id="pick">🎲 Pick a random amount</button>
+ <button class="secondary" id="reset" aria-label="Reset progress">Reset</button>
+</div>
+<section class="section">
+ <h2>Your savings calendar</h2>
+ <p class="hint">Tap an amount after you have actually saved it. Tap again to undo.</p>
+ <div id="months"></div>
+</section>
+<div class="footer">Your progress is saved on this device. Keep going — little by little! 💚</div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const months = [[27, 38, 52, 50, 61, 26, 33, 58, 59, 55, 46, 61, 48, 49, 64, 69, 63, 42, 68, 69, 57, 48, 35, 20, 43, 20, 27, 38, 20, 48], [20, 55, 51, 44, 30, 30, 45, 36, 33, 31, 44, 67, 52, 58, 20, 66, 40, 20, 55, 54, 24, 38, 49, 29, 57, 56, 65, 56, 39, 21], [64, 43, 43, 49, 47, 25, 40, 57, 55, 51, 20, 38, 52, 68, 56, 51, 45, 53, 27, 44, 38, 50, 52, 39, 21, 56, 26, 69, 28, 23], [53, 50, 62, 26, 65, 59, 47, 50, 24, 43, 34, 27, 59, 64, 40, 51, 39, 65, 45, 36, 55, 35, 62, 39, 55, 55, 46, 64, 42, 32], [47, 22, 38, 28, 20, 22, 29, 61, 58, 43, 45, 51, 43, 28, 27, 64, 51, 45, 52, 60, 51, 47, 52, 62, 20, 29, 40, 35, 26, 48], [64, 65, 70, 48, 36, 48, 31, 47, 62, 50, 24, 59, 31, 51, 39, 20, 32, 67, 46, 26, 48, 20, 25, 20, 48, 46, 51, 20, 59, 70]];
+const KEY = "savings8000-v1";
+let completed = new Set();
+try { completed = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch(e) {}
+const money = n => "₹" + n.toLocaleString("en-IN");
+const all = months.flat();
+const root = document.getElementById("months");
+function save(){localStorage.setItem(KEY,JSON.stringify([...completed]));renderStats();}
+function renderStats(){
+ let saved=0; completed.forEach(i=>saved+=all[i]||0);
+ document.getElementById("savedHero").textContent=money(saved);
+ document.getElementById("remaining").textContent=money(Math.max(0,8000-saved));
+ document.getElementById("count").textContent=completed.size+" / 180";
+ const pct=Math.min(100,saved/8000*100);
+ document.getElementById("bar").style.width=pct+"%";
+ document.getElementById("percent").textContent=pct.toFixed(1)+"% complete";
+}
+function render(){
+ root.innerHTML="";
+ months.forEach((arr,m)=>{
+  const wrap=document.createElement("div");wrap.className="month";
+  const head=document.createElement("div");head.className="month-head";
+  const label=document.createElement("strong");label.textContent="Month "+(m+1);
+  const saved=arr.reduce((s,v,j)=>s+(completed.has(m*30+j)?v:0),0);
+  const tally=document.createElement("span");tally.textContent=money(saved)+" saved";
+  head.append(label,tally);wrap.append(head);
+  const grid=document.createElement("div");grid.className="grid";
+  arr.forEach((v,j)=>{
+   const idx=m*30+j;const b=document.createElement("button");
+   b.className="cell"+(completed.has(idx)?" done":"");
+   b.textContent=money(v);b.setAttribute("aria-pressed",completed.has(idx)?"true":"false");
+   b.addEventListener("click",()=>{
+    if(completed.has(idx))completed.delete(idx);else completed.add(idx);
+    save();render();
+   });
+   grid.append(b);
+  });
+  wrap.append(grid);root.append(wrap);
+ });
+ renderStats();
+}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.opacity=1;clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.opacity=0,1700);}
+document.getElementById("pick").addEventListener("click",()=>{
+ const left=all.map((v,i)=>i).filter(i=>!completed.has(i));
+ if(!left.length){toast("You completed the challenge! 🎉");return;}
+ const chosen=left[Math.floor(Math.random()*left.length)];
+ const month=Math.floor(chosen/30)+1;const value=all[chosen];
+ toast("Try ₹"+value+" from Month "+month+"!");
+ const buttons=root.querySelectorAll(".cell");buttons[chosen].scrollIntoView({behavior:"smooth",block:"center"});
+ buttons[chosen].animate([{transform:"scale(1)"},{transform:"scale(1.12)"},{transform:"scale(1)"}],{duration:500});
+});
+document.getElementById("reset").addEventListener("click",()=>{
+ if(confirm("Reset all saved amounts? This cannot be undone.")){completed.clear();save();render();toast("Progress reset");}
+});
+render();
+if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+</script>
+</body>
+</html>
